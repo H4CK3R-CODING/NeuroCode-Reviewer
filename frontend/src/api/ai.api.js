@@ -12,6 +12,7 @@ const BASE_URL = import.meta.env.VITE_API_URL;
  * @returns {{ reviewId: string, response: string }}
  */
 export const requestReview = async (code, language, mode, convertTo, token) => {
+    // console.log("TOKEN:", token);
   const response = await axios.post(
     `${BASE_URL}/ai/get-review`,
     { code, language, mode, convertTo },

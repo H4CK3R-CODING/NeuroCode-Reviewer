@@ -22,7 +22,7 @@ export default function Navbar() {
           <span className="text-[1.3rem]">✨</span>
 
           <span>
-            CodeReview{" "}
+            NeuroCode Reviewer{" "}
             <span className="bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] bg-clip-text text-transparent">
               AI
             </span>

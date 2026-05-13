@@ -67,6 +67,7 @@ const getReview = async (req, res) => {
       response,
     });
   } catch (error) {
+    console.error("Error in getReview:", error);
     res.status(500).json({
       message: "AI review failed.",
       error: error.message,

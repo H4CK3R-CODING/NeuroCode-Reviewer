@@ -44,7 +44,6 @@ const reviewSchema = new mongoose.Schema(
       type: String,
       unique: true,
       sparse: true, // allows multiple null values
-      default: null, // null means not shared yet
     },
   },
   { timestamps: true }

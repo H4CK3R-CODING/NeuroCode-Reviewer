@@ -1,8 +1,9 @@
 // src/services/ai.service.js
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GEMINI_KEY);
+const genAI = new GoogleGenerativeAI("AIzaSyDv4miQyvkoAcjQSvdNebZr9c66vpnA1so");
 
+console.log("AI Service initialized with Gemini key:", process.env.GOOGLE_GEMINI_KEY);
 // ─────────────────────────────────────────────
 // SYSTEM INSTRUCTION — same for all modes
 // ─────────────────────────────────────────────
