@@ -1,6 +1,7 @@
-import { useEffect } from "react";
-import Editor from "react-simple-code-editor";
-import prism from "prismjs";
+import EditorModule from "react-simple-code-editor";
+import Prism from "prismjs";
+
+const Editor = EditorModule.default || EditorModule;
 
 // Load base languages first
 import "prismjs/components/prism-clike";
@@ -19,21 +20,22 @@ import "prismjs/themes/prism-tomorrow.css";
 
 // Map language value → prism grammar object
 const GRAMMARS = {
-  javascript: prism.languages.javascript,
-  python: prism.languages.python,
-  java: prism.languages.java,
-  cpp: prism.languages.cpp,
-  typescript: prism.languages.typescript,
-  go: prism.languages.go,
-  rust: prism.languages.rust,
+  javascript: Prism.languages.javascript,
+  python: Prism.languages.python,
+  java: Prism.languages.java,
+  cpp: Prism.languages.cpp,
+  typescript: Prism.languages.typescript,
+  go: Prism.languages.go,
+  rust: Prism.languages.rust,
 };
 
-/**
- * CodeEditor
- * Props: { code, setCode, language }
- */
-export default function CodeEditor({ code, setCode, language }) {
-  const grammar = GRAMMARS[language] || prism.languages.javascript;
+export default function CodeEditor({
+  code,
+  setCode,
+  language,
+}) {
+  const grammar =
+    GRAMMARS[language] || Prism.languages.javascript;
 
   return (
     <div
@@ -56,10 +58,13 @@ export default function CodeEditor({ code, setCode, language }) {
       <Editor
         value={code}
         onValueChange={setCode}
-        highlight={(code) => prism.highlight(code, grammar, language)}
+        highlight={(code) =>
+          Prism.highlight(code, grammar, language)
+        }
         padding={16}
         style={{
-          fontFamily: '"Fira Code", "Cascadia Code", "Monaco", monospace',
+          fontFamily:
+            '"Fira Code", "Cascadia Code", "Monaco", monospace',
           fontSize: 14,
           minHeight: "100%",
           width: "100%",
