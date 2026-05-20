@@ -1,12 +1,19 @@
-// server.js
-import dotenv from "dotenv";
+import "dotenv/config";
+import http from "http";
 import app from "./src/app.js";
+import { initSocket } from "./src/config/socket.js";
 import connectDB from "./src/config/db.js";
 
-dotenv.config();
+const PORT = process.env.PORT || 3000;
 
-connectDB();
+const server = http.createServer(app);
 
-app.listen(process.env.PORT || 5000, () => {
-  console.log(`Server running on port ${process.env.PORT || 5000}`);
+// Attach Socket.io to the HTTP server
+initSocket(server);
+
+connectDB().then(() => {
+  server.listen(PORT, () => {
+    console.log(`✅ Server running on http://localhost:${PORT}`);
+    console.log(`🔌 Socket.io ready`);
+  });
 });

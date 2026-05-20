@@ -1,53 +1,31 @@
-// src/controller/ai.controller.js
 import { generateReview } from "../services/ai.service.js";
 import Review from "../models/review.model.js";
 import User from "../models/user.model.js";
+import { getIO } from "../config/socket.js";
 import { v4 as uuidv4 } from "uuid";
 
 /**
- * getReview
- * POST /ai/get-review
- * Protected route — requires valid JWT
- * Body: { code, language, mode, convertTo? }
+ * getReview — POST /ai/get-review
+ * Protected. Body: { code, language, mode, convertTo?, roomId? }
+ *
+ * ✅ New: if roomId is provided, broadcasts the completed review
+ * to everyone else in that socket room.
  */
-const getReview = async (req, res) => {
+export const getReview = async (req, res) => {
   try {
-    const { code, language, mode, convertTo } = req.body;
+    const { code, language, mode, convertTo, roomId } = req.body;
 
-    // ── Validation ──────────────────────────────
-    if (!code) {
-      return res.status(400).json({
-        message: "Code is required.",
-      });
-    }
+    if (!code) return res.status(400).json({ message: "Code is required." });
+    if (!language)
+      return res.status(400).json({ message: "Language is required." });
+    if (!mode) return res.status(400).json({ message: "Mode is required." });
+    if (mode === "convert" && !convertTo)
+      return res
+        .status(400)
+        .json({ message: "convertTo is required for convert mode." });
 
-    if (!language) {
-      return res.status(400).json({
-        message: "Language is required.",
-      });
-    }
+    const response = await generateReview(code, language, mode, convertTo);
 
-    if (!mode) {
-      return res.status(400).json({
-        message: "Mode is required.",
-      });
-    }
-
-    if (mode === "convert" && !convertTo) {
-      return res.status(400).json({
-        message: "convertTo is required for convert mode.",
-      });
-    }
-
-    // ── Call AI Service ──────────────────────────
-    const response = await generateReview(
-      code,
-      language,
-      mode,
-      convertTo
-    );
-
-    // ── Save to DB ───────────────────────────────
     const review = await Review.create({
       userId: req.user._id,
       code,
@@ -55,111 +33,91 @@ const getReview = async (req, res) => {
       mode,
       convertTo: convertTo || null,
       response,
+      roomId: roomId || null,
     });
 
-    // ── Increment user's review count ────────────
-    await User.findByIdAndUpdate(req.user._id, {
-      $inc: { reviewCount: 1 },
-    });
+    await User.findByIdAndUpdate(req.user._id, { $inc: { reviewCount: 1 } });
 
-    res.status(200).json({
-      reviewId: review._id,
-      response,
-    });
+    // ── Broadcast to collaborators ────────────────────────────
+    // The user who clicked Run gets the response via HTTP (below).
+    // Everyone else in the room gets it via this socket emit.
+    if (roomId) {
+      try {
+        getIO().to(roomId).emit("review-done", {
+          response,
+          triggeredBy: req.user.name,
+        });
+      } catch (err) {
+        console.warn("Socket emit failed (non-critical):", err.message);
+      }
+    }
+
+    res.status(200).json({ reviewId: review._id, response });
   } catch (error) {
-    console.error("Error in getReview:", error);
-    res.status(500).json({
-      message: "AI review failed.",
-      error: error.message,
-    });
+    res
+      .status(500)
+      .json({ message: "AI review failed.", error: error.message });
   }
 };
 
 /**
- * getHistory
- * GET /ai/history
- * Protected route — returns all reviews for logged-in user
+ * getHistory — GET /ai/history
  */
-const getHistory = async (req, res) => {
+export const getHistory = async (req, res) => {
   try {
-    const reviews = await Review.find({
-      userId: req.user._id,
-    })
-      .sort({ createdAt: -1 }) // newest first
+    const reviews = await Review.find({ userId: req.user._id })
+      .sort({ createdAt: -1 })
       .select("mode language code response shareId createdAt");
-
     res.status(200).json({ reviews });
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch history.",
-      error: error.message,
-    });
+    res
+      .status(500)
+      .json({ message: "Failed to fetch history.", error: error.message });
   }
 };
 
 /**
- * shareReview
- * POST /ai/share/:reviewId
- * Protected route — generates a public shareId for a review
+ * shareReview — POST /ai/share/:reviewId
  */
-const shareReview = async (req, res) => {
+export const shareReview = async (req, res) => {
   try {
     const review = await Review.findOne({
       _id: req.params.reviewId,
-      userId: req.user._id, // ensure ownership
+      userId: req.user._id,
     });
-
-    if (!review) {
-      return res.status(404).json({
-        message: "Review not found.",
-      });
-    }
+    if (!review) return res.status(404).json({ message: "Review not found." });
 
     if (!review.shareId) {
       review.shareId = uuidv4();
       await review.save();
     }
 
-    res.status(200).json({
-      shareId: review.shareId,
-    });
+    res.status(200).json({ shareId: review.shareId });
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to share review.",
-      error: error.message,
-    });
+    res
+      .status(500)
+      .json({ message: "Failed to share review.", error: error.message });
   }
 };
 
 /**
- * getSharedReview
- * GET /ai/shared/:shareId
- * Public route — no auth required
+ * getSharedReview — GET /ai/shared/:shareId (public)
  */
-const getSharedReview = async (req, res) => {
+export const getSharedReview = async (req, res) => {
   try {
-    const review = await Review.findOne({
-      shareId: req.params.shareId,
-    }).select("code language mode response createdAt");
-
-    if (!review) {
-      return res.status(404).json({
-        message: "Shared review not found.",
-      });
-    }
+    const review = await Review.findOne({ shareId: req.params.shareId }).select(
+      "code language mode response createdAt",
+    );
+    if (!review)
+      return res.status(404).json({ message: "Shared review not found." });
 
     res.status(200).json({ review });
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch shared review.",
-      error: error.message,
-    });
+    res
+      .status(500)
+      .json({
+        message: "Failed to fetch shared review.",
+        error: error.message,
+      });
   }
-};
-
-export {
-  getReview,
-  getHistory,
-  shareReview,
-  getSharedReview,
 };
