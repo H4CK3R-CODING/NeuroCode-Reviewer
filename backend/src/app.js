@@ -4,6 +4,8 @@ import cors from "cors";
 
 import aiRoutes from "./routes/ai.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import executionRoutes from "./routes/execution.routes.js";
+import analyticsRoutes from "./routes/analytics.routes.js";
 
 const app = express();
 
@@ -14,6 +16,8 @@ app.use(express.json());
 app.use("/auth", authRoutes);
 app.use("/ai", aiRoutes);
 
+app.use("/execute",   executionRoutes);
+app.use("/analytics", analyticsRoutes);
 // Health check
 app.get("/", (req, res) => {
   res.json({

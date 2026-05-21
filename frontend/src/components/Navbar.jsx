@@ -13,7 +13,6 @@ export default function Navbar() {
   return (
     <nav className="bg-[var(--bg-secondary)] border-b border-white/10 px-8 h-[60px] sticky top-0 z-[100]">
       <div className="max-w-[1400px] mx-auto h-full flex items-center justify-between">
-        
         {/* Brand */}
         <Link
           to="/"
@@ -45,6 +44,10 @@ export default function Navbar() {
                 className="text-[var(--text-secondary)] no-underline text-[0.9rem] font-medium transition-colors duration-200 hover:text-[var(--text-primary)]"
               >
                 History
+              </Link>
+
+              <Link to="/analytics" className="text-[var(--text-secondary)] no-underline text-[0.9rem] font-medium transition-colors duration-200 hover:text-[var(--text-primary)]">
+                Analytics
               </Link>
 
               <div className="w-px h-5 bg-white/10" />

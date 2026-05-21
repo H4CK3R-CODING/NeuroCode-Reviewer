@@ -7,14 +7,13 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import History from "./pages/History";
 import SharedReview from "./pages/SharedReview";
+import Analytics from "./pages/Analytics"; // ✅ NEW
 
-// Redirects unauthenticated users to /login
 function PrivateRoute({ children }) {
   const { isLoggedIn } = useAuth();
   return isLoggedIn ? children : <Navigate to="/login" replace />;
 }
 
-// Redirects already-logged-in users away from login/register
 function GuestRoute({ children }) {
   const { isLoggedIn } = useAuth();
   return isLoggedIn ? <Navigate to="/" replace /> : children;
@@ -25,18 +24,48 @@ function AppRoutes() {
     <>
       <Navbar />
       <Routes>
-        {/* Guest-only routes */}
-        <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
-        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
-
-        {/* Protected routes */}
-        <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
-        <Route path="/history" element={<PrivateRoute><History /></PrivateRoute>} />
-
-        {/* Public routes */}
+        <Route
+          path="/login"
+          element={
+            <GuestRoute>
+              <Login />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <GuestRoute>
+              <Register />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/"
+          element={
+            <PrivateRoute>
+              <Home />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/history"
+          element={
+            <PrivateRoute>
+              <History />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <PrivateRoute>
+              <Analytics />
+            </PrivateRoute>
+          }
+        />{" "}
+        {/* ✅ NEW */}
         <Route path="/shared/:shareId" element={<SharedReview />} />
-
-        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
