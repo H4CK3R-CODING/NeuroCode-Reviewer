@@ -26,77 +26,52 @@ const JUDGE0_LANGUAGES = {
  * @param {string} stdin
  * @returns {Promise<object>}
  */
-export const executeCode = async (
-  code,
-  language,
-  stdin = ""
-) => {
+const encode = (str = "") => Buffer.from(str).toString("base64");
+
+const decode = (str) =>
+  str ? Buffer.from(str, "base64").toString("utf-8") : "";
+
+export const executeCode = async (code, language, stdin = "") => {
   const languageId = JUDGE0_LANGUAGES[language];
 
-  if (!languageId) {
-    throw new Error(`Unsupported language: ${language}`);
-  }
-
-  const body = {
-    source_code: code,
-    language_id: languageId,
-    stdin,
-  };
-
   const response = await fetch(
-    `${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`,
+    `${JUDGE0_URL}/submissions?base64_encoded=true&wait=true`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(body),
-    }
+      body: JSON.stringify({
+        source_code: encode(code),
+        language_id: languageId,
+        stdin: encode(stdin),
+      }),
+    },
   );
 
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Judge0 execution failed: ${err}`);
-  }
-
+  // ALWAYS parse JSON
   const data = await response.json();
 
-  /*
-    Judge0 response example:
-    {
-      stdout,
-      stderr,
-      compile_output,
-      message,
-      status: { id, description },
-      time,
-      memory
-    }
-  */
-
-  const stdout = data.stdout || "";
-  const stderr = data.stderr || data.message || "";
-  const compileOutput = data.compile_output || "";
-
-  const success = data.status?.id === 3;
+  const stdout = decode(data.stdout);
+  const stderr = decode(data.stderr);
+  const compileOutput = decode(data.compile_output);
+  const message = decode(data.message);
 
   return {
-    success,
+    success: data.status?.id === 3,
 
-    statusDesc:
-      data.status?.description || "Unknown",
+    statusId: data.status?.id,
 
-    statusId:
-      data.status?.id || 0,
+    statusDesc: data.status?.description || "Unknown",
 
     stdout,
-    stderr,
+
+    stderr: stderr || message,
+
     compileOutput,
 
-    time: data.time || null,
-    memory: data.memory || null,
+    time: data.time,
 
-    language,
-    version: null,
+    memory: data.memory,
   };
 };
